@@ -1,0 +1,22 @@
+Witcher Resume
+Copyright (c) 2026 Dovixel. All rights reserved.
+
+The source code is published so that anyone can read it, check what the
+program does and build it for their own personal use.
+
+You may NOT, without the author's prior written permission:
+  - re-upload or redistribute this mod, the app, or any part of them
+    (source code, binaries, art) on any site;
+  - modify it and publish the modified version, fork it as a parallel
+    release, translate it, or convert it for other games;
+  - reuse its code or art in other projects;
+  - use it commercially or for paid content;
+  - use it to train or fine-tune AI models.
+
+To ask for permission, contact Dovixel on Nexus Mods (private message).
+
+Official copies: this GitHub repository and the Nexus Mods page
+https://www.nexusmods.com/witcher3/mods/16283
+
+The Witcher is a trademark of CD PROJEKT S.A. This project is not affiliated
+with or endorsed by CD PROJEKT RED or Microsoft.

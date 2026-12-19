@@ -1,0 +1,112 @@
+WITCHER RESUME APP 1.0.0 - por Dovixel
+======================================
+
+QUE ES
+------
+Un programa para Windows que SUSPENDE juegos en segundo plano y los REANUDA
+exactamente donde estaban, sin pantallas de carga, al estilo de la reanudacion
+rapida de las consolas. Puedes tener varios juegos suspendidos y saltar entre ellos.
+Funciona con The Witcher 3 y con casi cualquier juego de PC.
+
+No hay que instalar nada: es un solo archivo, WitcherResume.exe.
+Usa el .NET Framework que ya trae Windows 10/11.
+
+
+COMO FUNCIONA POR DENTRO
+------------------------
+Al suspender, el programa CONGELA el proceso del juego:
+  - El juego se queda en la memoria RAM tal cual, sin usar CPU ni tarjeta grafica.
+  - Su sonido se silencia.
+  - Su icono DESAPARECE de la barra de tareas: los juegos congelados solo se ven
+    dentro del panel de Witcher Resume (y en el menu del cuervo).
+Al reanudar:
+  - Sale un aviso "REANUDANDO" con una barra de progreso.
+  - Se espera 1,5 segundos Y a que sueltes todas las teclas y botones del raton,
+    para que el atajo, el Enter o un clic no lleguen al juego como una accion
+    (que el personaje salte, ataque, abra un menu...). Si mantienes alguna tecla
+    pulsada, el aviso dice "Suelta las teclas para continuar".
+  - Despues el juego vuelve a su icono en la barra de tareas, recupera el sonido y
+    sigue en el mismo instante.
+No toca los archivos del juego ni sus partidas guardadas.
+
+
+COMO SE USA
+-----------
+1. Abre WitcherResume.exe. Se abre el PANEL y aparece un cuervo de tinta en la
+   bandeja del sistema, junto al reloj de Windows.
+2. Juega normalmente. Cuando quieras, usa los atajos:
+
+   Ctrl+Alt+F7   Suspende el juego que tienes delante.
+                 Si lo pulsas desde el escritorio, reanuda el ultimo juego suspendido.
+   Ctrl+Alt+F8   Cambia de juego: suspende el actual y reanuda el anterior.
+   Ctrl+Alt+F9   Abre el panel.
+   Clic en el cuervo de la bandeja           Abre el panel.
+   Clic derecho en el cuervo de la bandeja   Menu rapido: abrir panel, reanudar
+                                             un juego, reanudar todos, salir.
+
+Ejemplo: juegas a The Witcher 3 y pulsas Ctrl+Alt+F7. Abres otro juego y juegas
+un rato. Pulsas Ctrl+Alt+F8: el otro juego se congela y vuelves a Novigrado en el
+mismo segundo en que lo dejaste.
+
+
+EL PANEL
+--------
+- Izquierda: tus juegos suspendidos, con su icono y desde cuando estan suspendidos.
+  Clic o Enter sobre un juego: lo reanuda.
+- Boton "WITCHER RESUME" (arriba a la derecha): reanuda el juego seleccionado o,
+  si no hay ninguno seleccionado, el ultimo que suspendiste.
+- Si abres el panel con Ctrl+Alt+F9 MIENTRAS JUEGAS, ese juego aparece arriba
+  como "Jugando ahora". Enter lo suspende.
+- Abajo: "Reanudar todos", "Editar atajos" (abre el archivo .ini en el Bloc de
+  notas) y "Salir (reanuda todos)".
+- Flechas o rueda del raton para moverte.
+- Esc, la X o hacer clic fuera cierran el panel. El programa sigue en la bandeja.
+
+
+CAMBIAR LOS ATAJOS
+------------------
+La primera vez que abres el programa se crea WitcherResume.ini junto al .exe.
+Editalo (o usa "Editar atajos" en el panel), guarda, y cierra y vuelve a abrir
+Witcher Resume. Ejemplo:
+   Toggle=Ctrl+Alt+F7
+   Swap=Ctrl+Alt+F8
+   Panel=Ctrl+Alt+F9
+   MinimizeDelayMs=1200
+   ResumeDelayMs=1500      (espera al reanudar, en milisegundos: 0 a 5000)
+
+
+ARRANCAR CON WINDOWS (opcional)
+-------------------------------
+1. Pulsa Win+R, escribe  shell:startup  y pulsa Enter.
+2. Crea ahi un acceso directo a WitcherResume.exe.
+3. En las propiedades del acceso directo, en "Destino", anade al final:  --tray
+   Asi arranca en la bandeja sin abrir el panel.
+
+
+SEGURIDAD
+---------
+- Salir reanuda todo. Al cerrar el programa, cerrar sesion o apagar Windows,
+  todos los juegos se descongelan antes.
+- Si el programa se cierra de golpe, recuerda que juegos seguian congelados y te
+  avisa la proxima vez que lo abras para que puedas reanudarlos.
+- Se niega a congelar programas de Windows (Explorador, escritorio...) y a si mismo.
+- Los juegos que se ejecutan como administrador solo se pueden suspender si abres
+  tambien Witcher Resume como administrador.
+
+
+AVISOS IMPORTANTES
+------------------
+- NO lo uses con juegos online ni con antitrampas (shooters competitivos, etc.):
+  te desconectara y el antitrampas podria verlo como manipulacion.
+  The Witcher 3 no tiene antitrampas.
+- Cada juego suspendido sigue ocupando RAM y memoria de la tarjeta grafica.
+  Con 2 o 3 juegos grandes puedes notar el PC mas justo.
+- No sobrevive a apagar o reiniciar el PC. Para eso usa la HIBERNACION de Windows:
+  guarda la memoria en el disco y al encender vuelves con el juego congelado.
+  Como red de seguridad en The Witcher 3, usa tambien el mod Witcher Resume, que
+  guarda la partida y la reanuda sola al arrancar el juego.
+- El .exe no esta firmado: Windows SmartScreen puede avisar la primera vez.
+  Pulsa "Mas informacion" y luego "Ejecutar de todas formas".
+- Si un juego vuelve con la pantalla en negro, sube MinimizeDelayMs en el .ini
+  (por ejemplo a 2500): es el tiempo que se le da al juego para soltar la pantalla
+  antes de congelarlo.

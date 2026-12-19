@@ -1,0 +1,16 @@
+# Build outputs (rebuilt by the build scripts)
+app/bin/
+art/out/
+*.zip
+__pycache__/
+
+# Local QA captures (machine-specific, may show third-party game icons)
+app/qa/
+qa/*.txt
+
+# Private drafts
+Nexus/email-soporte-nexus.txt
+Nexus/Images/00-Header-1300x372.png
+
+# Nexus page text (kept locally)
+Nexus/descripcion-nexus.bbcode
