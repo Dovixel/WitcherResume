@@ -41,11 +41,11 @@ def icon():
 
 
 def images():
-    """Nexus images (EN/ES, 1920x1080) drawn by ImageGen.cs: original art only."""
+    """Presentation images (EN/ES, 1920x1080) drawn by ImageGen.cs: original art only."""
     gen = BIN / 'ImageGen.exe'
     run([str(CSC), '/nologo', '/codepage:65001', f'/out:{gen}', '/r:System.Drawing.dll',
          str(HERE / 'ImageGen.cs')])
-    run([str(gen), str(RELEASE / 'Nexus' / 'Images'), str(ART / 'out')])
+    run([str(gen), str(RELEASE / 'images'), str(ART / 'out')])
     gen.unlink()
 
 

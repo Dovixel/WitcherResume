@@ -9,7 +9,7 @@ Proyecto en dos piezas con el mismo nombre:
 | **Mod** | `Witcher-Resume-1.0.0-alpha-Remastered.zip` | Crea puntos de reanudación y, al arrancar el juego, te deja donde lo dejaste. Este documento explica el mod. |
 | **App de PC** | `Witcher-Resume-App-1.0.0.zip` | Congela el juego en memoria y lo reanuda en el mismo segundo, sin cargas. Admite varios juegos y cambiar entre ellos. Instrucciones en [app/LEEME.md](app/LEEME.md). |
 
-Imágenes para Nexus (inglés y español, 1920×1080) en `Nexus/Images/en` y `Nexus/Images/es`. Todo el arte es original y está generado por código: un cuervo de tinta con salpicaduras sobre pergamino (`art/raven.py`). No usa capturas, arte oficial del juego ni logos de consolas.
+Imágenes de presentación (inglés y español, 1920×1080) en `images/en` y `images/es`. Todo el arte es original y está generado por código: un cuervo de tinta con salpicaduras sobre pergamino (`art/raven.py`). No usa capturas, arte oficial del juego ni logos de consolas.
 
 Reanudación rápida al estilo de las consolas actuales: cierras el juego cuando quieras y, al volver a abrirlo, apareces donde lo dejaste sin pasar por el menú.
 El juego no permite congelar la memoria del proceso como hace la consola. Por eso el mod crea **puntos de reanudación** (partidas guardadas normales) en el momento justo y **las carga solo** al arrancar.
@@ -61,5 +61,5 @@ Falta probarlo en partida:
 ```
 python src/build.py            # mod
 python qa/validate.py
-python app/src/build.py        # app, icono e imágenes de Nexus (requiere: python -m pip install pillow numpy)
+python app/src/build.py        # app, icono e imágenes (requiere: python -m pip install pillow numpy)
 ```

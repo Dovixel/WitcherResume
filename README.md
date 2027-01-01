@@ -2,10 +2,10 @@
 
 Console-style **suspend and resume** for PC games. Made for The Witcher 3, works with almost any offline game.
 
-- **Download:** [Nexus Mods — Witcher Resume](https://www.nexusmods.com/witcher3/mods/16283)
+- **Download:** [Latest release](https://github.com/Dovixel/WitcherResume/releases/latest)
 - **Author:** Dovixel
 
-![Witcher Resume](Nexus/Images/en/01-Witcher-Resume.png)
+![Witcher Resume](images/en/01-Witcher-Resume.png)
 
 ## What is in this repository
 
@@ -15,7 +15,7 @@ Console-style **suspend and resume** for PC games. Made for The Witcher 3, works
 | `src/` | **Witcher Resume mod** (optional, alpha): a script mod for The Witcher 3 Remastered (patch 5.x). It saves a resume point when you pause, exit or every few minutes, and loads your latest save at launch. |
 | `art/` | Procedural art: the ink raven icon and the background are drawn by code (Python + Pillow + NumPy). |
 | `qa/` | Offline checks for the script mod. |
-| `Nexus/` | Mod page images. |
+| `images/` | Presentation images (English and Spanish). |
 
 ## How the app works
 
@@ -42,7 +42,7 @@ Optional: set `W3_GAME_DIR` to your The Witcher 3 folder to render the QA previe
 
 ## Permissions
 
-**All rights reserved.** See [LICENSE.txt](LICENSE.txt). You can read the code and build it for personal use. Re-uploading, modifying, forking releases or reusing the code or art needs my written permission. Ask me on Nexus Mods first. This repository and the Nexus page are the only official copies.
+**All rights reserved.** See [LICENSE.txt](LICENSE.txt). You can read the code and build it for personal use. Re-uploading, modifying, forking releases or reusing the code or art needs my written permission. Ask me first by opening an issue here. This repository is the only official copy.
 
 The Witcher is a trademark of CD PROJEKT S.A. This project is not affiliated with CD PROJEKT RED or Microsoft.
 
@@ -50,4 +50,4 @@ The Witcher is a trademark of CD PROJEKT S.A. This project is not affiliated wit
 
 ### Español
 
-Suspende y reanuda juegos de PC al estilo consola. La app (`app/`) congela el juego en la RAM y lo devuelve al segundo exacto. El mod opcional (`src/`) deja puntos de reanudación en The Witcher 3 Remastered. Descarga en [Nexus Mods](https://www.nexusmods.com/witcher3/mods/16283). Todos los derechos reservados: pide permiso antes de modificarlo o volver a subirlo. Guía completa: [`app/COMO-FUNCIONA.txt`](app/COMO-FUNCIONA.txt).
+Suspende y reanuda juegos de PC al estilo consola. La app (`app/`) congela el juego en la RAM y lo devuelve al segundo exacto. El mod opcional (`src/`) deja puntos de reanudación en The Witcher 3 Remastered. Descarga: [última versión](https://github.com/Dovixel/WitcherResume/releases/latest). Todos los derechos reservados: pide permiso antes de modificarlo o volver a subirlo. Guía completa: [`app/COMO-FUNCIONA.txt`](app/COMO-FUNCIONA.txt).

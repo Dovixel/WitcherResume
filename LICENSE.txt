@@ -13,10 +13,10 @@ You may NOT, without the author's prior written permission:
   - use it commercially or for paid content;
   - use it to train or fine-tune AI models.
 
-To ask for permission, contact Dovixel on Nexus Mods (private message).
+To ask for permission, open an issue in this GitHub repository.
 
-Official copies: this GitHub repository and the Nexus Mods page
-https://www.nexusmods.com/witcher3/mods/16283
+Official copy: this GitHub repository
+https://github.com/Dovixel/WitcherResume
 
 The Witcher is a trademark of CD PROJEKT S.A. This project is not affiliated
 with or endorsed by CD PROJEKT RED or Microsoft.

@@ -1,4 +1,4 @@
-// Nexus images for Witcher Resume (1920x1080): the original ink raven and parchment scene
+// Presentation images for Witcher Resume (1920x1080): the original ink raven and parchment scene
 // from art/raven.py, with a console-dashboard style side panel drawn in GDI+.
 // No game art, screenshots, console logos or trademarks are used.
 // Usage: ImageGen.exe <output folder> <art/out folder>   (writes en\ and es\ sets)

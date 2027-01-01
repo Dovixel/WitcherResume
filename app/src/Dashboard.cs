@@ -1,4 +1,4 @@
-// Witcher Resume - the panel window. Same layout as the Nexus images: dark side panel with the
+// Witcher Resume - the panel window. Same layout as the presentation images: dark side panel with the
 // suspended games, ink raven on parchment, user name, clock and badge. Painted by hand (GDI+),
 // drawn in a fixed 1280x720 logical space and scaled to the screen DPI.
 
