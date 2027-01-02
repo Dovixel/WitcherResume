@@ -38,6 +38,7 @@ namespace WitcherResume
             public int Pid;
             public string Name, IconPath;
             public DateTime Since;
+            public int Windows;        // shown when the program has more than one
             public RectangleF Box;
         }
 
@@ -153,6 +154,7 @@ namespace WitcherResume
                     Row p = new Row();
                     p.Kind = "playing"; p.Hwnd = prevHwnd; p.Pid = prevPid;
                     p.Name = Processes.DisplayName(prevPid); p.IconPath = Processes.ImagePath(prevPid);
+                    p.Windows = ProgramWindows.CountButtons(ProgramGroup.Find(prevPid));
                     rows.Add(p);
                 }
                 List<Entry> list = app.Suspended;
@@ -161,6 +163,7 @@ namespace WitcherResume
                     Row r = new Row();
                     r.Kind = "game"; r.Entry = list[i]; r.Pid = list[i].Pid; r.Name = list[i].Name; r.Since = list[i].Since;
                     r.IconPath = Processes.ImagePath(list[i].Pid);
+                    r.Windows = list[i].WindowCount;
                     rows.Add(r);
                 }
             }
@@ -421,8 +424,10 @@ namespace WitcherResume
             TextBox(g, r.Name ?? "", fName, White, new RectangleF(tx, y + 4, tw, 28));
             string status = r.Kind == "playing" ? T("Jugando ahora", "Playing now") : T("Suspendido · ", "Suspended · ") + Ago(r.Since);
             TextBox(g, status, fSmall, Muted, new RectangleF(tx, y + 34, tw, 22));
+            string windows = r.Windows > 1 ? WitcherResume.Text.WindowCount(r.Windows) : "";
             if (focused)
-                Str(g, "Enter · " + (r.Kind == "playing" ? T("Suspender", "Suspend") : T("Reanudar", "Resume")), fSmall, Amber, tx, y + 58);
+                Str(g, "Enter · " + (r.Kind == "playing" ? T("Suspender", "Suspend") : T("Reanudar", "Resume")) + (windows.Length > 0 ? " · " + windows : ""), fSmall, Amber, tx, y + 58);
+            else if (windows.Length > 0) Str(g, windows, fSmall, Muted, tx, y + 58);
         }
 
         void DrawStatus(Graphics g)
@@ -462,7 +467,7 @@ namespace WitcherResume
             TextRight(g, T("Suspende. Cambia. Reanuda.", "Suspend. Switch. Resume."), fHeadline, Ink, 1230, 604);
             TextRight(g, string.Format(T("{0} suspender · {1} cambiar · {2} este panel", "{0} suspend · {1} switch · {2} this panel"),
                 toggleLabel, swapLabel, panelLabel), fSub, InkSoft, 1228, 658);
-            TextRight(g, "Witcher Resume 1.0.0 · Dovixel", fTiny, Color.FromArgb(130, 118, 100), 1240, 694);
+            TextRight(g, "Witcher Resume 1.1.0 · Dovixel", fTiny, Color.FromArgb(130, 118, 100), 1240, 694);
         }
 
         // ------------------------------------------------------------------ helpers

@@ -13,7 +13,7 @@ using System.IO;
 static class ImageGen
 {
     const int W = 1920, H = 1080;
-    const string Version = "1.0.0";
+    const string Version = "1.1.0";
     static bool Es;
     static string T(string en, string es) { return Es ? es : en; }
 

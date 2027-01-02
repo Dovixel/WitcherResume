@@ -1,4 +1,4 @@
-﻿# Witcher Resume App 1.0.0 · Dovixel
+﻿# Witcher Resume App 1.1.0 · Dovixel
 
 Parte de **Witcher Resume**. Suspende juegos en segundo plano y reanúdalos **exactamente donde estaban, sin pantallas de carga**, al estilo de la reanudación rápida de las consolas. Funciona con The Witcher 3 y con casi cualquier juego de PC.
 
@@ -7,6 +7,14 @@ Parte de **Witcher Resume**. Suspende juegos en segundo plano y reanúdalos **ex
 Al suspender, el programa **congela el proceso del juego**. El juego se queda en la memoria tal cual, sin usar CPU ni GPU, su sonido se silencia y **su icono desaparece de la barra de tareas**: los juegos congelados solo se ven en el panel de Witcher Resume.
 
 Al reanudar aparece un aviso **«Reanudando»** con una barra de progreso. El juego espera 1,5 segundos **y a que sueltes todas las teclas y el ratón**, para que el atajo, el Enter o un clic no lleguen al juego como una acción. Después vuelve su icono, recupera el sonido y sigue en el mismo instante. La espera se cambia con `ResumeDelayMs` en el `.ini` (de 0 a 5000 ms). Puedes tener **varios juegos suspendidos** a la vez y saltar entre ellos.
+
+### Programas con varias ventanas
+
+Si el programa tiene varias ventanas, **se suspenden todas a la vez**, aunque cada una sea un proceso distinto. Desaparecen de la pantalla y de la barra de tareas (también los diálogos y las paletas flotantes) y en el panel se ven como **un solo elemento** con el número de ventanas. Al reanudar vuelven todas como estaban: maximizadas, minimizadas o normales, y delante la que tenías delante.
+
+* Si el programa está ocupado («No responde»), también se suspende y se guarda. Al reanudar sigue con lo que hacía, y sus ventanas vuelven cuando termina.
+* Suspender un lanzador (Steam, GOG Galaxy…) no congela los juegos que abriste desde él.
+* Java, Python y similares ejecutan programas que no tienen nada que ver entre sí: ahí solo se suspende el programa que tienes delante.
 
 No hace falta instalar nada: es un único `.exe` de unos 750 KB y usa el .NET Framework que ya trae Windows 10/11.
 
@@ -62,6 +70,6 @@ Requiere Python con Pillow y NumPy (`python -m pip install pillow numpy`) para g
 python src/build.py
 ```
 
-Compila con el `csc.exe` incluido en Windows, dibuja una vista previa del panel (`qa/panel-preview.png`), ejecuta la autoprueba (`qa/selftest.txt`) y genera `Witcher-Resume-App-1.0.0.zip`.
+Compila con el `csc.exe` incluido en Windows, dibuja una vista previa del panel (`qa/panel-preview.png`), ejecuta la autoprueba (`qa/selftest.txt`) y genera `Witcher-Resume-App-1.1.0.zip`.
 
-`WitcherResume.exe --qa-cycle <carpeta>` hace una prueba completa con la app real: congela una ventana de prueba, comprueba que su botón sale de la barra de tareas y que la reanudación espera, y guarda capturas en esa carpeta.
+`WitcherResume.exe --qa-cycle <carpeta>` hace una prueba completa con la app real: congela un programa de prueba con dos procesos y seis ventanas, comprueba que todas se guardan, que la reanudación espera y que vuelven como estaban, y guarda capturas en esa carpeta.

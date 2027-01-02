@@ -1,4 +1,4 @@
-WITCHER RESUME APP 1.0.0 - por Dovixel
+WITCHER RESUME APP 1.1.0 - por Dovixel
 ======================================
 
 QUE ES
@@ -28,6 +28,24 @@ Al reanudar:
   - Despues el juego vuelve a su icono en la barra de tareas, recupera el sonido y
     sigue en el mismo instante.
 No toca los archivos del juego ni sus partidas guardadas.
+
+
+PROGRAMAS CON VARIAS VENTANAS
+-----------------------------
+Si el programa tiene varias ventanas, se suspenden TODAS a la vez, aunque cada una
+sea un proceso distinto (navegadores, editores, lanzadores...):
+  - Todas desaparecen de la pantalla y de la barra de tareas, tambien los dialogos
+    y las paletas flotantes.
+  - En el panel se ven como UN solo elemento, con el numero de ventanas.
+  - Al reanudar vuelven todas como estaban: las maximizadas, maximizadas; las que
+    tenias minimizadas, minimizadas; y delante, la que tenias delante.
+  - Si el programa esta ocupado ("No responde"), tambien se suspende y se guarda. Al
+    reanudar sigue con lo que hacia, y sus ventanas vuelven cuando termina.
+Excepciones:
+  - Suspender un lanzador (Steam, GOG Galaxy...) no congela los juegos que abriste
+    desde el.
+  - Java, Python y similares ejecutan programas que no tienen nada que ver entre si:
+    ahi solo se suspende el programa que tienes delante.
 
 
 COMO SE USA

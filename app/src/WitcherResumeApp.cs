@@ -1,7 +1,8 @@
-// Witcher Resume 1.0.0 - suspend games in the background and resume them where they were.
-// Author: Dovixel. Single file, C# 5, .NET Framework 4.x (ships with Windows 10/11).
-// Freezes a process with NtSuspendProcess (it stays in RAM, no CPU/GPU work), mutes its
-// audio sessions so the sound card does not loop the last buffer, and restores both on resume.
+// Witcher Resume 1.1.0 - suspend games in the background and resume them where they were.
+// Author: Dovixel. C# 5, .NET Framework 4.x (ships with Windows 10/11).
+// Freezes every process of a program with NtSuspendProcess (it stays in RAM, no CPU/GPU work), puts all
+// its windows away, mutes its audio sessions so the sound card does not loop the last buffer, and
+// restores everything on resume.
 
 using System;
 using System.Collections.Generic;
@@ -19,8 +20,8 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("Witcher Resume")]
 [assembly: System.Reflection.AssemblyProduct("Witcher Resume")]
 [assembly: System.Reflection.AssemblyCompany("Dovixel")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.1.0.0")]
 
 namespace WitcherResume
 {
@@ -29,7 +30,9 @@ namespace WitcherResume
         public const uint PROCESS_SUSPEND_RESUME = 0x0800;
         public const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
         public const int WM_HOTKEY = 0x0312;
+        public const int SW_HIDE = 0;
         public const int SW_MINIMIZE = 6;
+        public const int SW_SHOWNA = 8;
         public const int SW_RESTORE = 9;
         public const uint MOD_ALT = 1, MOD_CONTROL = 2, MOD_SHIFT = 4, MOD_WIN = 8, MOD_NOREPEAT = 0x4000;
 
@@ -39,6 +42,7 @@ namespace WitcherResume
         [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr handle);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         public static extern bool QueryFullProcessImageName(IntPtr process, int flags, StringBuilder name, ref int size);
+        [DllImport("kernel32.dll")] public static extern bool GetProcessTimes(IntPtr process, out long creation, out long exit, out long kernel, out long user);
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out int pid);
         [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr hwnd, int id, uint mods, uint vk);
@@ -124,10 +128,11 @@ namespace WitcherResume
     {
         static Guid context = new Guid("3E1C43A3-6F2B-4C5D-9D2E-5A0B2F7C9E11");
 
-        // Calls action(volume) for every audio session of pid on every active output device.
-        static int ForEachSession(int pid, Func<ISimpleAudioVolume, bool> action)
+        // Calls action(volume) for every audio session of these processes on every active output device.
+        // Returns the owner of each session it changed.
+        static List<int> ForEachSession(ICollection<int> pids, Func<ISimpleAudioVolume, bool> action)
         {
-            int touched = 0;
+            List<int> touched = new List<int>();
             IMMDeviceEnumerator enumerator = null;
             IMMDeviceCollection devices = null;
             try
@@ -157,7 +162,7 @@ namespace WitcherResume
                                 sessions.GetSession(i, out session);
                                 uint owner;
                                 ((IAudioSessionControl2)session).GetProcessId(out owner);
-                                if (owner == (uint)pid && action((ISimpleAudioVolume)session)) touched++;
+                                if (pids.Contains((int)owner) && action((ISimpleAudioVolume)session)) touched.Add((int)owner);
                             }
                             catch (Exception) { }
                             finally { Release(session); }
@@ -177,10 +182,10 @@ namespace WitcherResume
             if (o != null && Marshal.IsComObject(o)) Marshal.ReleaseComObject(o);
         }
 
-        // Mutes the sessions that are currently audible; returns how many it muted.
-        public static int Mute(int pid)
+        // Mutes the sessions that are currently audible; returns the owner of each one it muted.
+        public static List<int> Mute(ICollection<int> pids)
         {
-            return ForEachSession(pid, delegate(ISimpleAudioVolume v)
+            return ForEachSession(pids, delegate(ISimpleAudioVolume v)
             {
                 bool muted;
                 v.GetMute(out muted);
@@ -190,9 +195,9 @@ namespace WitcherResume
             });
         }
 
-        public static int Unmute(int pid)
+        public static List<int> Unmute(ICollection<int> pids)
         {
-            return ForEachSession(pid, delegate(ISimpleAudioVolume v)
+            return ForEachSession(pids, delegate(ISimpleAudioVolume v)
             {
                 bool muted;
                 v.GetMute(out muted);
@@ -205,7 +210,6 @@ namespace WitcherResume
         public static int CountAllSessions()
         {
             int total = 0;
-            // pid -1 never matches; count through a side channel instead.
             ForEachSessionAny(delegate { total++; });
             return total;
         }
@@ -255,19 +259,33 @@ namespace WitcherResume
 
     // ------------------------------------------------------------------ suspended games
 
+    // One suspended program: all its processes and all its windows, shown as a single tile.
     class Entry
     {
         public int Pid;
         public long StartTicks;
         public string Name;
-        public IntPtr Window;
+        public IntPtr Window;       // the one that was in front
         public DateTime Since;
+        public readonly List<Member> Members = new List<Member>();
+        public readonly List<WindowRef> Windows = new List<WindowRef>();
+
+        public HashSet<int> Pids
+        {
+            get { HashSet<int> pids = new HashSet<int>(); foreach (Member m in Members) pids.Add(m.Pid); return pids; }
+        }
+
+        public int WindowCount
+        {
+            get { int n = 0; foreach (WindowRef w in Windows) if (w.HasButton) n++; return n; }
+        }
     }
 
     static class Text
     {
         public static readonly bool Es = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es";
         public static string T(string es, string en) { return Es ? es : en; }
+        public static string WindowCount(int n) { return string.Format(T("{0} ventanas", "{0} windows"), n); }
     }
 
     static class Processes
@@ -312,10 +330,18 @@ namespace WitcherResume
             finally { Native.CloseHandle(h); }
         }
 
+        // Tells a running process from a later one that got the same id; 0 if it is gone.
         public static long StartTicks(int pid)
         {
-            try { using (Process p = Process.GetProcessById(pid)) return p.StartTime.ToUniversalTime().Ticks; }
-            catch (Exception) { return 0; }
+            IntPtr h = Native.OpenProcess(Native.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+            if (h == IntPtr.Zero) return 0;
+            try
+            {
+                long creation, exit, kernel, user;
+                if (!Native.GetProcessTimes(h, out creation, out exit, out kernel, out user) || exit != 0) return 0;
+                return DateTime.FromFileTimeUtc(creation).Ticks;
+            }
+            finally { Native.CloseHandle(h); }
         }
 
         public static string DisplayName(int pid)
@@ -457,6 +483,7 @@ namespace WitcherResume
         Dashboard panel;
         ResumeToast toast;
         bool resuming;
+        Entry pending;      // windows already put away, not frozen yet
 
         public int ResumeDelayMs { get { return settings.ResumeDelayMs; } }
         public int MinimizeDelayMs { get { return settings.MinimizeDelayMs; } }
@@ -505,6 +532,7 @@ namespace WitcherResume
         public void SuspendFromPanel(IntPtr hwnd, int pid) { if (!busy && Find(pid) == null && Processes.Refusal(pid) == null) Suspend(hwnd, pid, null); }
         public void QaClickPlay(string screenshot) { OpenPanel(IntPtr.Zero, 0); panel.QaClickPlay(screenshot); }
         public void ResumeAllFromPanel() { ResumeSoon(new List<Entry>(suspended)); }
+        public void ResumeEverythingNow() { ResumeAll(); }
         public void Quit() { Shutdown(); ExitThread(); }
 
         // Ink raven icon embedded at build time; picks the tray-sized image from the multi-size .ico.
@@ -572,11 +600,11 @@ namespace WitcherResume
 
         Entry Find(int pid)
         {
-            foreach (Entry e in suspended) if (e.Pid == pid) return e;
+            foreach (Entry e in suspended) foreach (Member m in e.Members) if (m.Pid == pid) return e;
             return null;
         }
 
-        // Mute, minimize, give the game a moment to release the screen, then freeze it.
+        // Mute, put every window away, give the program a moment to release the screen, then freeze all of it.
         void Suspend(IntPtr hwnd, int pid, Entry thenResume)
         {
             busy = true;
@@ -585,33 +613,103 @@ namespace WitcherResume
             entry.StartTicks = Processes.StartTicks(pid);
             entry.Name = Processes.DisplayName(pid);
             entry.Window = hwnd;
-            Audio.Mute(pid);
-            Native.ShowWindowAsync(hwnd, Native.SW_MINIMIZE);
+            pending = entry;
+            AddMembers(entry);
+            ProgramWindows.Stow(entry.Pids, hwnd, entry.Windows);
 
+            int rounds = 0;
             System.Windows.Forms.Timer delay = new System.Windows.Forms.Timer();
             delay.Interval = Math.Max(1, settings.MinimizeDelayMs);
             delay.Tick += delegate
             {
+                if (closed) { delay.Stop(); return; }
+                // Windows or processes that turned up meanwhile get the same treatment before the freeze.
+                AddMembers(entry);
+                if (ProgramWindows.Stow(entry.Pids, hwnd, entry.Windows) && ++rounds <= 3) { delay.Interval = 300; return; }
                 delay.Stop();
                 delay.Dispose();
                 busy = false;
-                if (Processes.Signal(pid, true))
+                pending = null;
+                if (Freeze(entry))
                 {
                     entry.Since = DateTime.Now;
                     suspended.Add(entry);
-                    Taskbar.Hide(hwnd);      // listed in our panel instead
+                    ProgramWindows.ForceAway(entry.Pids, entry.Windows);
+                    foreach (WindowRef w in entry.Windows) if (w.HasButton) Taskbar.Hide(w.Handle);      // listed in our panel instead
                     SaveState();
                     if (thenResume != null) Resume(thenResume);
-                    else Balloon(Text.T("Suspendido: ", "Suspended: ") + entry.Name, ToolTipIcon.Info);
+                    else Balloon(Text.T("Suspendido: ", "Suspended: ") + entry.Name + (entry.WindowCount > 1 ? " · " + Text.WindowCount(entry.WindowCount) : ""), ToolTipIcon.Info);
                 }
                 else
                 {
-                    Audio.Unmute(pid);
-                    Native.ShowWindowAsync(hwnd, Native.SW_RESTORE);
+                    BringBack(entry);
                     Balloon(Text.T("No se pudo suspender ", "Could not suspend ") + entry.Name, ToolTipIcon.Error);
                 }
             };
             delay.Start();
+        }
+
+        // Adds (and mutes) the program's processes that are not in the entry yet; returns the new ones.
+        List<Member> AddMembers(Entry entry)
+        {
+            List<Member> added = new List<Member>();
+            HashSet<int> known = entry.Pids;
+            foreach (int pid in ProgramGroup.Find(entry.Pid))
+            {
+                if (known.Contains(pid) || Find(pid) != null) continue;      // never freeze a process twice
+                long start = Processes.StartTicks(pid);
+                if (start == 0) continue;
+                added.Add(new Member { Pid = pid, StartTicks = start });
+            }
+            entry.Members.AddRange(added);
+            List<int> muted = Audio.Mute(entry.Pids);
+            foreach (Member m in entry.Members) if (muted.Contains(m.Pid)) m.Muted = true;
+            return added;
+        }
+
+        // Freezes the process in front first: if that one cannot be frozen, nothing is.
+        bool Freeze(Entry entry)
+        {
+            List<Member> queue = new List<Member>(entry.Members);
+            if (queue.Count == 0 || queue[0].Pid != entry.Pid) return false;
+            HashSet<int> refused = new HashSet<int>();
+            for (int round = 0; round < 4 && queue.Count > 0; round++)
+            {
+                foreach (Member m in queue)
+                {
+                    if (Processes.Signal(m.Pid, true)) continue;
+                    if (m.Pid == entry.Pid) return false;
+                    refused.Add(m.Pid);
+                }
+                queue = AddMembers(entry);      // started while the others were being frozen
+            }
+            foreach (Member m in queue) refused.Add(m.Pid);      // added in the last round, still running
+            List<int> audible = new List<int>();
+            foreach (Member m in entry.Members) if (refused.Contains(m.Pid) && m.Muted) audible.Add(m.Pid);
+            if (audible.Count > 0) Audio.Unmute(audible);
+            entry.Members.RemoveAll(m => refused.Contains(m.Pid));
+            return true;
+        }
+
+        // Sound, taskbar buttons and windows of a program that is running again.
+        static void BringBack(Entry entry)
+        {
+            List<int> muted = new List<int>();
+            HashSet<int> alive = new HashSet<int>();
+            foreach (Member m in entry.Members)
+            {
+                if (Processes.StartTicks(m.Pid) != m.StartTicks) continue;
+                alive.Add(m.Pid);
+                if (m.Muted) muted.Add(m.Pid);
+            }
+            if (muted.Count > 0) Audio.Unmute(muted);
+            ProgramWindows.Unstow(alive, entry.Window, entry.Windows);
+            if (ProgramWindows.BelongsTo(entry.Window, alive))
+            {
+                Native.keybd_event(0x12, 0, 0, UIntPtr.Zero);       // Alt tap: lets us take the foreground
+                Native.keybd_event(0x12, 0, 2, UIntPtr.Zero);
+                Native.SetForegroundWindow(entry.Window);
+            }
         }
 
         void Resume(Entry entry) { ResumeSoon(new List<Entry> { entry }); }
@@ -653,20 +751,12 @@ namespace WitcherResume
         void ResumeNow(Entry entry)
         {
             suspended.Remove(entry);
-            bool alive = Processes.StartTicks(entry.Pid) == entry.StartTicks && entry.StartTicks != 0;
-            if (alive)
+            for (int i = entry.Members.Count - 1; i >= 0; i--)      // helpers first, so the main process finds them awake
             {
-                if (Native.IsWindow(entry.Window)) Taskbar.Show(entry.Window);
-                Processes.Signal(entry.Pid, false);
-                Audio.Unmute(entry.Pid);
-                if (Native.IsWindow(entry.Window))
-                {
-                    Native.ShowWindowAsync(entry.Window, Native.SW_RESTORE);
-                    Native.keybd_event(0x12, 0, 0, UIntPtr.Zero);       // Alt tap: lets us take the foreground
-                    Native.keybd_event(0x12, 0, 2, UIntPtr.Zero);
-                    Native.SetForegroundWindow(entry.Window);
-                }
+                Member m = entry.Members[i];
+                if (Processes.StartTicks(m.Pid) == m.StartTicks) Processes.Signal(m.Pid, false);
             }
+            BringBack(entry);
             SaveState();
         }
 
@@ -685,7 +775,14 @@ namespace WitcherResume
         void Prune()
         {
             for (int i = suspended.Count - 1; i >= 0; i--)
-                if (Processes.StartTicks(suspended[i].Pid) != suspended[i].StartTicks) suspended.RemoveAt(i);
+            {
+                Entry e = suspended[i];
+                e.Members.RemoveAll(m => Processes.StartTicks(m.Pid) != m.StartTicks);
+                if (e.Members.Count == 0) { suspended.RemoveAt(i); continue; }
+                if (e.Members.Exists(m => m.Pid == e.Pid)) continue;
+                e.Pid = e.Members[0].Pid;      // the main process is gone but others are still frozen
+                e.StartTicks = e.Members[0].StartTicks;
+            }
         }
 
         void BuildMenu()
@@ -708,7 +805,8 @@ namespace WitcherResume
             {
                 Entry e = suspended[i];
                 int minutes = (int)(DateTime.Now - e.Since).TotalMinutes;
-                ToolStripMenuItem item = new ToolStripMenuItem(string.Format(Text.T("Reanudar {0}  (hace {1} min)", "Resume {0}  ({1} min ago)"), e.Name, minutes));
+                ToolStripMenuItem item = new ToolStripMenuItem(string.Format(Text.T("Reanudar {0}  (hace {1} min{2})", "Resume {0}  ({1} min ago{2})"), e.Name, minutes,
+                    e.WindowCount > 1 ? " · " + Text.WindowCount(e.WindowCount) : ""));
                 item.Click += delegate { Resume(e); };
                 menu.Items.Add(item);
             }
@@ -727,6 +825,7 @@ namespace WitcherResume
         }
 
         // Survives a crash of this tool: the next start knows which processes are still frozen.
+        // One line per program, followed by its processes (+P) and windows (+W).
         void SaveState()
         {
             try
@@ -734,7 +833,11 @@ namespace WitcherResume
                 if (suspended.Count == 0) { if (File.Exists(statePath)) File.Delete(statePath); return; }
                 StringBuilder sb = new StringBuilder();
                 foreach (Entry e in suspended)
+                {
                     sb.AppendLine(e.Pid + "|" + e.StartTicks + "|" + e.Window.ToInt64() + "|" + e.Since.Ticks + "|" + e.Name.Replace("|", "/"));
+                    foreach (Member m in e.Members) sb.AppendLine("+P|" + m.Pid + "|" + m.StartTicks + "|" + (m.Muted ? 1 : 0));
+                    foreach (WindowRef w in e.Windows) sb.AppendLine("+W|" + w.Handle.ToInt64() + "|" + (int)w.How + "|" + (w.HasButton ? 1 : 0));
+                }
                 File.WriteAllText(statePath, sb.ToString());
             }
             catch (Exception) { }
@@ -748,15 +851,27 @@ namespace WitcherResume
                 foreach (string line in File.ReadAllLines(statePath))
                 {
                     string[] f = line.Split(new[] { '|' }, 5);
-                    if (f.Length < 5) continue;
+                    Entry last = suspended.Count > 0 ? suspended[suspended.Count - 1] : null;
+                    if (f[0] == "+P" && f.Length == 4 && last != null)
+                        last.Members.Add(new Member { Pid = int.Parse(f[1]), StartTicks = long.Parse(f[2]), Muted = f[3] == "1" });
+                    else if (f[0] == "+W" && f.Length == 4 && last != null)
+                        last.Windows.Add(new WindowRef { Handle = new IntPtr(long.Parse(f[1])), How = (Stowed)int.Parse(f[2]), HasButton = f[3] == "1" });
+                    if (f[0].StartsWith("+") || f.Length < 5) continue;
                     Entry e = new Entry();
                     e.Pid = int.Parse(f[0]);
                     e.StartTicks = long.Parse(f[1]);
                     e.Window = new IntPtr(long.Parse(f[2]));
                     e.Since = new DateTime(long.Parse(f[3]));
                     e.Name = f[4];
-                    if (e.StartTicks != 0 && Processes.StartTicks(e.Pid) == e.StartTicks) suspended.Add(e);
+                    suspended.Add(e);
                 }
+                foreach (Entry e in suspended)
+                    if (e.Members.Count == 0)      // written by version 1.0.0: one process, one window
+                    {
+                        e.Members.Add(new Member { Pid = e.Pid, StartTicks = e.StartTicks, Muted = true });
+                        e.Windows.Add(new WindowRef { Handle = e.Window, How = Stowed.Minimized, HasButton = true });
+                    }
+                Prune();
                 SaveState();
             }
             catch (Exception) { }
@@ -767,6 +882,7 @@ namespace WitcherResume
         {
             if (closed) return;
             closed = true;
+            if (pending != null) { BringBack(pending); pending = null; }
             ResumeAll();
             Native.UnregisterHotKey(hotkeys.Handle, HK_TOGGLE);
             Native.UnregisterHotKey(hotkeys.Handle, HK_SWAP);
@@ -787,7 +903,7 @@ namespace WitcherResume
         {
             if (args.Length == 2 && args[0] == "--ticker") return Ticker(args[1]);
             if (args.Length == 2 && args[0] == "--selftest") return SelfTest(args[1]);
-            if (args.Length == 1 && args[0] == "--testwindow") return TestWindow();
+            if (args.Length == 1 && (args[0] == "--testwindow" || args[0] == "--testsecond")) return TestWindow(args[0] == "--testwindow");
             if (args.Length == 2 && args[0] == "--qa-cycle") { Native.SetProcessDPIAware(); return QaCycle(args[1]); }
             if (args.Length == 3 && args[0] == "--render") { Native.SetProcessDPIAware(); Dashboard.RenderSample(args[1], args[2]); return 0; }
             bool startHidden = Array.IndexOf(args, "--tray") >= 0;
@@ -809,33 +925,76 @@ namespace WitcherResume
             return 0;
         }
 
-        // Helper for --qa-cycle: a plain window whose title counts up while the process runs.
-        static int TestWindow()
+        // Helper for --qa-cycle: windows whose titles count up while their process runs. The main process has a
+        // window of each kind (plain, maximized, minimized, dialog, floating palette) and starts a second process.
+        static int TestWindow(bool main)
         {
-            Form f = new Form();
-            f.Text = "WR Test 0";
-            f.Size = new Size(420, 200);
-            f.StartPosition = FormStartPosition.CenterScreen;
-            long n = 0;
-            System.Windows.Forms.Timer t = new System.Windows.Forms.Timer();
-            t.Interval = 100;
-            t.Tick += delegate { n++; f.Text = "WR Test " + n; };
-            t.Start();
+            Form f = CounterWindow(main ? "WR Test " : "WR Second ", new Point(main ? 200 : 700, 200));
+            if (main)
+            {
+                Form maximized = CounterWindow("WR Maximized ", new Point(300, 300));
+                maximized.WindowState = FormWindowState.Maximized;
+                Form minimized = CounterWindow("WR Minimized ", new Point(300, 300));
+                minimized.WindowState = FormWindowState.Minimized;
+                Form dialog = CounterWindow("WR Dialog ", new Point(260, 260));
+                dialog.ShowInTaskbar = false;
+                Form palette = CounterWindow("WR Palette ", new Point(700, 500));
+                palette.FormBorderStyle = FormBorderStyle.SizableToolWindow;
+                palette.ShowInTaskbar = false;
+                palette.TopMost = true;
+                f.Shown += delegate
+                {
+                    maximized.Show(); minimized.Show(); palette.Show(); dialog.Show(f);
+                    Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--testsecond") { UseShellExecute = false });
+                    f.Activate();
+                };
+            }
             Application.Run(f);
             return 0;
         }
 
+        static Form CounterWindow(string title, Point at)
+        {
+            Form f = new Form();
+            f.Text = title + "0";
+            f.Size = new Size(420, 200);
+            f.StartPosition = FormStartPosition.Manual;
+            f.Location = at;
+            long n = 0;
+            System.Windows.Forms.Timer t = new System.Windows.Forms.Timer();
+            t.Interval = 100;
+            t.Tick += delegate { n++; f.Text = title + n; };
+            t.Start();
+            return f;
+        }
+
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int InternalGetWindowText(IntPtr h, StringBuilder s, int n);
         [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+        [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
+
+        static readonly string[] QaKinds = { "Test", "Second", "Maximized", "Minimized", "Dialog", "Palette" };
+
+        // Handle of each kind of test window, found by its title.
+        static Dictionary<string, IntPtr> QaWindows()
+        {
+            Dictionary<string, IntPtr> found = new Dictionary<string, IntPtr>();
+            for (IntPtr h = FindWindowEx(IntPtr.Zero, IntPtr.Zero, null, null); h != IntPtr.Zero; h = FindWindowEx(IntPtr.Zero, h, null, null))
+                foreach (string kind in QaKinds) if (TitleCount(h, kind) >= 0) found[kind] = h;
+            return found;
+        }
+
+        static bool OnScreen(IntPtr h) { return IsWindowVisible(h) && !IsIconic(h); }
 
         // Reads the helper's counter without sending it a message (it may be frozen).
-        static long TitleCount(IntPtr h)
+        static long TitleCount(IntPtr h, string kind = "Test")
         {
             StringBuilder sb = new StringBuilder(64);
             InternalGetWindowText(h, sb, 64);
             long n;
-            string t = sb.ToString();
-            return t.StartsWith("WR Test ") && long.TryParse(t.Substring(8), out n) ? n : -1;
+            string t = sb.ToString(), prefix = "WR " + kind + " ";
+            return t.StartsWith(prefix) && long.TryParse(t.Substring(prefix.Length), out n) ? n : -1;
         }
 
         static void Capture(Rectangle r, string path)
@@ -868,6 +1027,9 @@ namespace WitcherResume
             IntPtr hwnd = IntPtr.Zero;
             Entry entry = null;
             long c1 = -1, c600 = -1;
+            Dictionary<string, IntPtr> windows = null;
+            Dictionary<string, long> counts = new Dictionary<string, long>();
+            int secondPid = 0;
             DateTime mark = DateTime.Now, resumeAsked = DateTime.Now;
             System.Windows.Forms.Timer t = new System.Windows.Forms.Timer();
             t.Interval = 50;
@@ -878,10 +1040,11 @@ namespace WitcherResume
                 {
                     if (step == 0)
                     {
-                        child.Refresh();
-                        hwnd = child.MainWindowHandle;
-                        if (hwnd != IntPtr.Zero && TitleCount(hwnd) > 5)
+                        windows = QaWindows();
+                        if (windows.Count == QaKinds.Length && TitleCount(windows["Second"], "Second") > 5)
                         {
+                            hwnd = windows["Test"];
+                            Native.GetWindowThreadProcessId(windows["Second"], out secondPid);
                             Capture(bar, Path.Combine(dir, "qa-1-taskbar-running.png"));
                             app.SuspendFromPanel(hwnd, child.Id);
                             step = 1; mark = DateTime.Now;
@@ -892,6 +1055,14 @@ namespace WitcherResume
                     {
                         foreach (Entry e in app.Suspended) if (e.Pid == child.Id) entry = e;
                         Check(log, ref ok, entry != null, "window process is listed as suspended");
+                        Check(log, ref ok, app.Suspended.Count == 1 && entry != null && entry.Members.Count == 2 && entry.Pids.Contains(secondPid),
+                            "both processes of the program are in a single entry");
+                        Check(log, ref ok, entry != null && entry.WindowCount == 4, "the entry holds its 4 taskbar windows");
+                        foreach (string kind in QaKinds)
+                        {
+                            counts[kind] = TitleCount(windows[kind], kind);
+                            Check(log, ref ok, !OnScreen(windows[kind]), "off the screen while suspended: " + kind);
+                        }
                         c1 = TitleCount(hwnd);
                         step = 2; mark = DateTime.Now;
                     }
@@ -899,6 +1070,8 @@ namespace WitcherResume
                     {
                         long c2 = TitleCount(hwnd);
                         Check(log, ref ok, c1 > 0 && c1 == c2, "frozen while suspended (" + c1 + " -> " + c2 + ")");
+                        foreach (string kind in QaKinds)
+                            Check(log, ref ok, counts[kind] >= 0 && TitleCount(windows[kind], kind) == counts[kind], "frozen: " + kind);
                         Capture(bar, Path.Combine(dir, "qa-2-taskbar-suspended.png"));
                         app.QaClickPlay(Path.Combine(dir, "qa-2b-panel.png"));   // resume through the panel's play button
                         resumeAsked = DateTime.Now;
@@ -927,12 +1100,21 @@ namespace WitcherResume
                     else if (step == 5 && since > 900)
                     {
                         Check(log, ref ok, !IsIconic(hwnd), "window restored (not minimized)");
+                        foreach (string kind in QaKinds)
+                        {
+                            Check(log, ref ok, TitleCount(windows[kind], kind) > counts[kind], "running again: " + kind);
+                            Check(log, ref ok, OnScreen(windows[kind]) == (kind != "Minimized"), (kind == "Minimized" ? "still minimized, as it was: " : "back on the screen: ") + kind);
+                        }
+                        Check(log, ref ok, IsZoomed(windows["Maximized"]), "the maximized window is maximized again");
+                        Check(log, ref ok, Native.GetForegroundWindow() == hwnd, "the window that was in front is in front again");
                         Capture(bar, Path.Combine(dir, "qa-4-taskbar-resumed.png"));
                         step = 6;
                     }
                     if (step == 6)
                     {
                         t.Stop();
+                        app.ResumeEverythingNow();
+                        try { using (Process second = Process.GetProcessById(secondPid)) if (secondPid != 0) { second.Kill(); second.WaitForExit(2000); } } catch (Exception) { }
                         try { child.Kill(); child.WaitForExit(2000); } catch (Exception) { }
                         try { File.Delete(fake); } catch (Exception) { }
                         log.AppendLine(ok ? "RESULT: PASS" : "RESULT: FAIL");
@@ -1008,13 +1190,16 @@ namespace WitcherResume
                 int sessions = -1;
                 string audioError = null;
                 try { sessions = Audio.CountAllSessions(); } catch (Exception ex) { audioError = ex.GetType().Name + ": " + ex.Message; }
-                int mutedChild = Audio.Mute(child.Id);
-                bool unmutedChild = Audio.Unmute(child.Id) == mutedChild;
+                int mutedChild = Audio.Mute(new[] { child.Id }).Count;
+                bool unmutedChild = Audio.Unmute(new[] { child.Id }).Count == mutedChild;
 
                 Check(log, ref ok, a > 0, "ticker running (count " + a + ")");
                 Check(log, ref ok, refusedSelf, "refuses to freeze itself");
                 Check(log, ref ok, explorerRefusal != null, "refuses explorer.exe (" + explorerRefusal + ")");
                 Check(log, ref ok, refusalChild == null, "accepts a normal program outside Windows folder");
+                Check(log, ref ok, ProgramGroup.IsHelper(@"C:\Apps\Foo\Foo.exe", @"C:\Apps\Foo\bin\FooHelper.exe") && !ProgramGroup.IsHelper(@"C:\Apps\Foo\Foo.exe", @"C:\Apps\Bar\Bar.exe"),
+                    "helpers in the program's folder belong to it, other programs do not");
+                Check(log, ref ok, !ProgramGroup.IsHelper(@"C:\Steam\steam.exe", @"C:\Steam\steamapps\common\Game\Game.exe"), "a launcher does not drag its games along");
                 Check(log, ref ok, suspendedOk && b == c, "suspend freezes the process (" + b + " -> " + c + " after 1 s)");
                 Check(log, ref ok, resumedOk && d > c, "resume continues where it was (" + c + " -> " + d + ")");
                 Check(log, ref ok, audioError == null && sessions >= 0, "Core Audio session enumeration works (" + sessions + " sessions" + (audioError != null ? ", " + audioError : "") + ")");

@@ -23,7 +23,9 @@ Console-style **suspend and resume** for PC games. Made for The Witcher 3, works
 - **Ctrl+Alt+F8**: switch between suspended games.
 - **Ctrl+Alt+F9**, or click the raven in the tray: open the panel.
 
-Suspending calls `NtSuspendProcess` on the game's process. The app also mutes the game's audio session (Windows Core Audio) and removes its taskbar button (`ITaskbarList`). Resuming waits about 1.5 s, and until you release every key (`GetAsyncKeyState`), so the keys you pressed do not leak into the game. The app makes **no network connections**, and it never reads or stores what you type.
+If the program has several windows, **all of them are suspended together**, even when they belong to different processes. They leave the screen and the taskbar, show up as a single item in the panel, and come back exactly as they were.
+
+Suspending calls `NtSuspendProcess` on every process of the program. The app also mutes its audio sessions (Windows Core Audio) and removes its taskbar buttons (`ITaskbarList`). Resuming waits about 1.5 s, and until you release every key (`GetAsyncKeyState`), so the keys you pressed do not leak into the game. The app makes **no network connections**, and it never reads or stores what you type.
 
 Do not use it with online games or games with anti-cheat.
 
@@ -50,4 +52,4 @@ The Witcher is a trademark of CD PROJEKT S.A. This project is not affiliated wit
 
 ### Español
 
-Suspende y reanuda juegos de PC al estilo consola. La app (`app/`) congela el juego en la RAM y lo devuelve al segundo exacto. El mod opcional (`src/`) deja puntos de reanudación en The Witcher 3 Remastered. Descarga: [última versión](https://github.com/Dovixel/WitcherResume/releases/latest). Todos los derechos reservados: pide permiso antes de modificarlo o volver a subirlo. Guía completa: [`app/COMO-FUNCIONA.txt`](app/COMO-FUNCIONA.txt).
+Suspende y reanuda juegos de PC al estilo consola. La app (`app/`) congela el juego en la RAM, con todas sus ventanas, y lo devuelve al segundo exacto. El mod opcional (`src/`) deja puntos de reanudación en The Witcher 3 Remastered. Descarga: [última versión](https://github.com/Dovixel/WitcherResume/releases/latest). Todos los derechos reservados: pide permiso antes de modificarlo o volver a subirlo. Guía completa: [`app/COMO-FUNCIONA.txt`](app/COMO-FUNCIONA.txt).

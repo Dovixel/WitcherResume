@@ -8,7 +8,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 BIN = ROOT / 'bin'
 RELEASE = ROOT.parent
 ART = RELEASE / 'art'
@@ -56,8 +56,9 @@ def build():
     images()
     cmd = [str(CSC), '/nologo', '/target:winexe', '/optimize+', '/platform:anycpu',
            f'/out:{EXE}', f'/win32icon:{ICO}', f'/resource:{ICO},WitcherResume.ico', f'/resource:{BG},app_bg.jpg',
-           '/r:System.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll',
-           str(HERE / 'WitcherResumeApp.cs'), str(HERE / 'Dashboard.cs'), str(HERE / 'Resume.cs')]
+           '/r:System.dll', '/r:System.Core.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll',
+           str(HERE / 'WitcherResumeApp.cs'), str(HERE / 'Dashboard.cs'), str(HERE / 'Resume.cs'),
+           str(HERE / 'ProgramGroup.cs')]
     result = subprocess.run(cmd, capture_output=True, text=True)
     print(result.stdout + result.stderr)
     if result.returncode:

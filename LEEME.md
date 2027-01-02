@@ -7,7 +7,7 @@ Proyecto en dos piezas con el mismo nombre:
 | Pieza | Archivo | Qué hace |
 |---|---|---|
 | **Mod** | `Witcher-Resume-1.0.0-alpha-Remastered.zip` | Crea puntos de reanudación y, al arrancar el juego, te deja donde lo dejaste. Este documento explica el mod. |
-| **App de PC** | `Witcher-Resume-App-1.0.0.zip` | Congela el juego en memoria y lo reanuda en el mismo segundo, sin cargas. Admite varios juegos y cambiar entre ellos. Instrucciones en [app/LEEME.md](app/LEEME.md). |
+| **App de PC** | `Witcher-Resume-App-1.1.0.zip` | Congela el juego en memoria y lo reanuda en el mismo segundo, sin cargas. Admite varios juegos, programas con varias ventanas y cambiar entre ellos. Instrucciones en [app/LEEME.md](app/LEEME.md). |
 
 Imágenes de presentación (inglés y español, 1920×1080) en `images/en` y `images/es`. Todo el arte es original y está generado por código: un cuervo de tinta con salpicaduras sobre pergamino (`art/raven.py`). No usa capturas, arte oficial del juego ni logos de consolas.
 
